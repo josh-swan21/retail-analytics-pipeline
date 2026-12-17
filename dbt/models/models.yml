@@ -6,10 +6,31 @@ models:
       - name: order_id
         data_tests: [not_null, unique]
   - name: stg_order_lines
-    description: Order-line quantities at one row per order_line_id.
+    description: Order-line quantities, product keys, sale-time titles and line money at one row per order_line_id. Many lines have no variant_id (product removed or custom item), so sale-time titles are kept here.
     columns:
       - name: order_line_id
         data_tests: [not_null, unique]
+      - name: discounted_total
+        description: Line revenue after line discounts. Excludes tax and shipping, which are order-level.
+  - name: stg_products
+    description: One row per Shopify product with the attributes Power BI slices by.
+    columns:
+      - name: product_id
+        data_tests: [not_null, unique]
+  - name: stg_variants
+    description: One row per variant with current price and cost.
+    columns:
+      - name: variant_id
+        data_tests: [not_null, unique]
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: product_id
+      - name: current_unit_cost
+        description: Today's cost from VARIANTS (verified equal to INVENTORY_ITEMS by test). Not cost at time of sale, so margin is approximate.
   - name: int_orders_with_lines
     description: One non-test order with line quantities aggregated before joining order money.
     columns:
