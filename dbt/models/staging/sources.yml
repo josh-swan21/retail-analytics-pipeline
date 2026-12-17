@@ -38,3 +38,29 @@ sources:
               - accepted_values:
                   arguments:
                     values: ['USD']
+      - name: products
+        columns:
+          - name: product_id
+            data_tests: [not_null, unique]
+          - name: status
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ['ACTIVE', 'DRAFT', 'ARCHIVED']
+      - name: variants
+        columns:
+          - name: variant_id
+            data_tests: [not_null, unique]
+          - name: product_id
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('retail_core', 'products')
+                    field: product_id
+      - name: inventory_items
+        description: Shopify's owner of unit cost; only used to verify the copy on variants.
+        columns:
+          - name: inventory_item_id
+            data_tests: [not_null, unique]
