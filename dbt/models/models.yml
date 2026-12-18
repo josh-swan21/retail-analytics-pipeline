@@ -59,3 +59,71 @@ models:
         description: Full order totals for currently PAID or PARTIALLY_REFUNDED non-cancelled orders. Refund amounts are not deducted.
       - name: average_completed_order_value
         description: Completed order value divided by completed order count; NULL if no qualifying orders.
+  - name: dim_products
+    description: One row per variant plus an 'Unknown product' member (variant_key -1) for lines whose variant no longer exists. Most products have no product_type, so vendor is the better slicer.
+    columns:
+      - name: variant_key
+        data_tests: [not_null, unique]
+      - name: vendor
+        data_tests: [not_null]
+  - name: dim_customers
+    description: One row per customer from orders only (no PII), plus a 'GUEST' member. Lifetime attributes as of the snapshot. Repeat = 2+ non-test orders.
+    columns:
+      - name: customer_key
+        data_tests: [not_null, unique]
+      - name: customer_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Repeat', 'One-time', 'Guest']
+  - name: dim_date
+    description: One row per calendar day in full years covering all order dates (America/Chicago). Mark as the date table in Power BI.
+    columns:
+      - name: date_day
+        data_tests: [not_null, unique]
+  - name: fct_orders
+    description: One row per non-test order. Use for order counts, AOV, shipping, tax and order totals. Includes cancelled and unpaid orders; filter with is_completed.
+    columns:
+      - name: order_id
+        data_tests: [not_null, unique]
+      - name: order_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: customer_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+  - name: fct_order_lines
+    description: One row per order line on a non-test order. Use net_line_revenue for product revenue; it includes allocated order-level discounts and sums to fct_orders.order_subtotal.
+    columns:
+      - name: order_line_id
+        data_tests: [not_null, unique]
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+      - name: variant_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: variant_key
+      - name: order_date
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: estimated_line_cost
+        description: Quantity times today's unit cost. Approximate margin only; NULL where cost is unknown.
