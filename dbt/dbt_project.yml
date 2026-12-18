@@ -8,3 +8,6 @@ clean-targets: [target, dbt_packages]
 models:
   retail_analytics:
     +materialized: view
+    marts:
+      # Tables: fast Power BI import, and a failed build leaves the last good data in place.
+      +materialized: table
