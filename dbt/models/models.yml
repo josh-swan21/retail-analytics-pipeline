@@ -127,3 +127,14 @@ models:
                 field: date_day
       - name: estimated_line_cost
         description: Quantity times today's unit cost. Approximate margin only; NULL where cost is unknown.
+  - name: mart_data_health
+    description: One row per build for the Power BI health card. data_through_date is the latest order date; facts_populated and lines_reconcile_to_orders flag a wiped or partial load. Staleness thresholds are applied in DAX.
+    columns:
+      - name: built_at_chicago
+        data_tests: [not_null]
+      - name: facts_populated
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [true]
+                quote: false
